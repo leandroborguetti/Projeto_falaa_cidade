@@ -1,0 +1,12 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{banco}/documents {
+    match /ocorrencias/{idOcorrencia} {
+      // Qualquer pessoa pode ler os reportes.
+      allow read: if true;
+      // Só quem está logado cria, e só em seu próprio nome.
+      allow create: if request.auth != null
+                    && request.resource.data.idNotificante == request.auth.uid;
+    }
+  }
+}

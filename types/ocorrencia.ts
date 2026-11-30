@@ -1,5 +1,8 @@
 export type StatusOcorrencia = "aberto" | "em_execucao" | "resolvido";
 
+// EXTRA: categoria do problema, escolhida por botões na tela "Novo reporte".
+export type TipoOcorrencia = "buraco" | "calcada" | "iluminacao" | "outro";
+
 export type Ocorrencia = {
   id: string;
   titulo: string;
@@ -7,4 +10,7 @@ export type Ocorrencia = {
   status: StatusOcorrencia;
   latitude: number;
   longitude: number;
+  tipo?: TipoOcorrencia; // EXTRA: reportes antigos podem não ter
+  endereco?: string; // EXTRA: preenchido com reverseGeocodeAsync
+  criadoEm?: Date; // EXTRA: no Firestore é Timestamp, aqui já convertido com .toDate()
 };

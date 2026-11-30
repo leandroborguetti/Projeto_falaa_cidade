@@ -1,33 +1,47 @@
-import {
-  DarkTheme,
-  DefaultTheme,
-  ThemeProvider,
-} from "@react-navigation/native";
-import { Stack } from "expo-router";
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import "react-native-reanimated";
 
+import { AuthProvider } from "@/context/auth-context";
+import { CidadeProvider } from "@/context/cidade-context";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 
 export const unstable_settings = {
-  //anchor: "(tabs)",
-  initialRouteName: "login",
+  anchor: "index",
+  //initialRouteName: "login",
 };
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
 
   return (
-    <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
-      <Stack>
-        <Stack.Screen name="index" options={{ headerShown: false }} />
-        <Stack.Screen name="login" options={{ headerShown: false }} />
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen
-          name="modal"
-          options={{ presentation: "modal", title: "Modal" }}
-        />
-        <Stack.Screen name="mapa" options={{ title: "Mapa dos buracos" }} />
-      </Stack>
-    </ThemeProvider>
+    <AuthProvider>
+      <CidadeProvider>
+      <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
+        <Stack>
+          <Stack.Screen name="index" options={{ headerShown: false }} />
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="cadastro" options={{ title: "Cadastro" }} />
+          <Stack.Screen
+            name="esqueci-senha"
+            options={{ title: "Recuperar senha" }}
+          />
+          <Stack.Screen
+            name="verificar-email"
+            options={{ headerShown: false }}
+          />
+          {/* Nova tela de reporte */}
+          <Stack.Screen
+            name="novo-reporte"
+            options={{ title: "", headerBackTitle: "", headerShadowVisible: false }}
+          />
+          {/* Tela com a lista de reportes do Firestore */}
+          <Stack.Screen
+            name="lista-de-reportes"
+            options={{ title: "Reportes", headerBackTitle: "" }}
+          />
+        </Stack>
+      </ThemeProvider>
+      </CidadeProvider>
+    </AuthProvider>
   );
 }

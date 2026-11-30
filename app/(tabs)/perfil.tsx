@@ -36,9 +36,10 @@ export default function Perfil() {
             />
 
             <Text style={styles.titulo}>Aqui vai o mapa</Text>
-            <Link href="/perfil" asChild>
+            {/* Abre a tela nova com a lista de reportes do Firestore */}
+            <Link href="/lista-de-reportes" asChild>
               <Pressable>
-                <Text style={styles.link}>Perfil do usuário</Text>
+                <Text style={styles.link}>Ver reportes</Text>
               </Pressable>
             </Link>
 
