@@ -12,5 +12,7 @@ export type Ocorrencia = {
   longitude: number;
   tipo?: TipoOcorrencia; // EXTRA: reportes antigos podem não ter
   endereco?: string; // EXTRA: preenchido com reverseGeocodeAsync
+  idNotificante?: string; // uid de quem reportou (usado no perfil, ranking e notificações)
+  nomeNotificante?: string; // nome de quem reportou (usado no ranking)
   criadoEm?: Date; // EXTRA: no Firestore é Timestamp, aqui já convertido com .toDate()
 };

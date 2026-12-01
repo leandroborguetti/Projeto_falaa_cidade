@@ -16,10 +16,11 @@ type Props = {
   coordenadas: Coordenadas | null;
   ocorrencias?: Ocorrencia[];
   style?: StyleProp<ViewStyle>;
+  aoAbrir?: (ocorrencia: Ocorrencia) => void; // toque no balão do pino
 };
 
 /** Mapa nativo (Android/iOS). Na web existe o arquivo mapa-view.web.tsx. */
-export function MapaView({ coordenadas, ocorrencias = [], style }: Props) {
+export function MapaView({ coordenadas, ocorrencias = [], style, aoAbrir }: Props) {
   return (
     <MapView
       style={style}
@@ -36,6 +37,7 @@ export function MapaView({ coordenadas, ocorrencias = [], style }: Props) {
           title={o.titulo}
           description={STATUS[o.status].rotulo}
           pinColor={STATUS[o.status].cor}
+          onCalloutPress={() => aoAbrir?.(o)}
         />
       ))}
     </MapView>

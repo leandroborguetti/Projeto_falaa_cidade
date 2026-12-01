@@ -1,23 +1,34 @@
+import { BuscaFiltros, Filtro } from "@/components/busca-filtros";
+import { SeloStatus } from "@/components/selo-status";
 import { STATUS } from "@/constants/status";
+import { TIPOS_ROTULO } from "@/constants/tipos";
 import { useCidade } from "@/hooks/use-cidade";
 import { useOcorrencias } from "@/hooks/use-ocorrencias";
 import { cores } from "@/styles";
+import { Feather } from "@react-native-vector-icons/feather";
+import { useRouter } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-// Rótulos dos tipos para mostrar na lista (EXTRA).
-const ROTULO_TIPO: Record<string, string> = {
-  buraco: "Buraco",
-  calcada: "Calçada",
-  iluminacao: "Iluminação",
-  outro: "Outro",
-};
-
+// Tela de ocorrências: lista com busca e filtro por status (Todos, Abertos,
+// Em execução, Resolvidos). Tocar em um cartão abre o detalhe da ocorrência.
 export default function ListaDeReportes() {
+  const router = useRouter();
   const { coordenadas } = useCidade();
   const { ocorrencias, carregando, recarregar } = useOcorrencias(coordenadas);
-  const [atualizando, setAtualizando] = useState(false); // EXTRA: controla o "puxar para atualizar"
+  const [busca, setBusca] = useState("");
+  const [filtro, setFiltro] = useState<Filtro>("todos");
+  const [atualizando, setAtualizando] = useState(false);
+
+  // Mesma lógica do mapa: filtra por status e busca no texto sem acento/maiúscula.
+  const normalizar = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const termo = normalizar(busca.trim());
+  const visiveis = ocorrencias.filter(
+    (o) =>
+      (filtro === "todos" || o.status === filtro) &&
+      normalizar(`${o.titulo} ${o.descricao ?? ""} ${o.endereco ?? ""}`).includes(termo)
+  );
 
   async function aoPuxar() {
     setAtualizando(true);
@@ -26,57 +37,79 @@ export default function ListaDeReportes() {
   }
 
   return (
-    <SafeAreaView style={estilos.container} edges={["bottom"]}>
-      {/* Spinner só na primeira carga; no puxar-para-atualizar o FlatList mostra o dele */}
-      {carregando && !atualizando && <ActivityIndicator color={cores.verde} />}
-      {!carregando && ocorrencias.length === 0 && (
-        <Text style={estilos.vazio}>Nenhum reporte ainda.</Text>
-      )}
+    <SafeAreaView style={styles.container} edges={["bottom"]}>
+      <BuscaFiltros busca={busca} aoMudarBusca={setBusca} filtro={filtro} aoMudarFiltro={setFiltro} />
 
-      {/* FlatList: lista otimizada, só desenha o que cabe na tela.
-          keyExtractor diz qual campo identifica cada item (o id do documento). */}
+      <Text style={styles.contador}>
+        {visiveis.length} {visiveis.length === 1 ? "ocorrência" : "ocorrências"}
+      </Text>
+
+      {carregando && !atualizando && <ActivityIndicator color={cores.verde} />}
+
       <FlatList
-        data={ocorrencias}
-        keyExtractor={(ocorrencia) => ocorrencia.id}
-        refreshControl={
-          <RefreshControl refreshing={atualizando} onRefresh={aoPuxar} tintColor={cores.verde} />
+        data={visiveis}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={styles.lista}
+        refreshControl={<RefreshControl refreshing={atualizando} onRefresh={aoPuxar} tintColor={cores.verde} />}
+        ListEmptyComponent={
+          !carregando ? (
+            <View style={styles.vazio}>
+              <Feather name="inbox" size={36} color={cores.cinzaClaro} />
+              <Text style={styles.vazioTexto}>Nenhuma ocorrência encontrada.</Text>
+            </View>
+          ) : null
         }
         renderItem={({ item }) => (
-          <View style={estilos.cartao}>
-            {/* bolinha com a cor do status (vermelho, amarelo ou verde) */}
-            <View style={[estilos.bolinha, { backgroundColor: STATUS[item.status].cor }]} />
-            <View style={estilos.textos}>
-              <Text style={estilos.tituloDoReporte}>{item.titulo}</Text>
-              {item.descricao && <Text style={estilos.descricao}>{item.descricao}</Text>}
-              {item.endereco && <Text style={estilos.descricao}>{item.endereco}</Text>}
-              <Text style={estilos.situacao}>
-                {STATUS[item.status].rotulo}
-                {item.tipo ? ` · ${ROTULO_TIPO[item.tipo] ?? item.tipo}` : ""}
-                {/* EXTRA: data do reporte, convertida de Timestamp para Date */}
-                {item.criadoEm ? ` · ${item.criadoEm.toLocaleDateString("pt-BR")}` : ""}
-              </Text>
+          <Pressable
+            onPress={() => router.push({ pathname: "/ocorrencia/[id]", params: { id: item.id } })}
+            style={({ pressed }) => [styles.cartao, { borderLeftColor: STATUS[item.status].cor }, pressed && styles.cartaoPressionado]}
+          >
+            <View style={styles.textos}>
+              <Text style={styles.titulo} numberOfLines={1}>{item.titulo}</Text>
+              {item.endereco && (
+                <View style={styles.linhaEndereco}>
+                  <Feather name="map-pin" size={13} color={cores.cinzaClaro} />
+                  <Text style={styles.endereco} numberOfLines={1}>{item.endereco}</Text>
+                </View>
+              )}
+              <View style={styles.rodape}>
+                <SeloStatus status={item.status} />
+                <Text style={styles.meta}>
+                  {item.tipo ? `${TIPOS_ROTULO[item.tipo]}` : ""}
+                  {item.tipo && item.criadoEm ? " · " : ""}
+                  {item.criadoEm ? item.criadoEm.toLocaleDateString("pt-BR") : ""}
+                </Text>
+              </View>
             </View>
-          </View>
+            <Feather name="chevron-right" size={20} color={cores.cinzaClaro} />
+          </Pressable>
         )}
       />
     </SafeAreaView>
   );
 }
 
-const estilos = StyleSheet.create({
-  container: { flex: 1, padding: 16, backgroundColor: cores.bgBrancoGelo },
-  vazio: { textAlign: "center", color: cores.cinzaEscuro, marginTop: 24 },
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: cores.bgBrancoGelo },
+  contador: { marginHorizontal: 16, marginTop: 14, marginBottom: 4, fontSize: 13, color: cores.cinzaEscuro },
+  lista: { padding: 16, paddingTop: 8 },
+  vazio: { alignItems: "center", gap: 8, marginTop: 40 },
+  vazioTexto: { color: cores.cinzaEscuro },
   cartao: {
     flexDirection: "row",
-    gap: 12,
+    alignItems: "center",
+    gap: 8,
     backgroundColor: cores.branco,
-    borderRadius: 12,
+    borderRadius: 14,
+    borderLeftWidth: 4,
     padding: 14,
     marginBottom: 10,
   },
-  bolinha: { width: 10, height: 10, borderRadius: 5, marginTop: 5 },
-  textos: { flex: 1 },
-  tituloDoReporte: { fontSize: 16, fontWeight: "700", color: cores.preto },
-  descricao: { fontSize: 14, color: cores.cinzaEscuro, marginTop: 2 },
-  situacao: { fontSize: 12, color: cores.cinzaClaro, marginTop: 4 },
+  cartaoPressionado: { opacity: 0.7 },
+  textos: { flex: 1, gap: 6 },
+  titulo: { fontSize: 16, fontWeight: "700", color: cores.preto },
+  linhaEndereco: { flexDirection: "row", alignItems: "center", gap: 4 },
+  endereco: { flex: 1, fontSize: 13, color: cores.cinzaEscuro },
+  rodape: { flexDirection: "row", alignItems: "center", gap: 10 },
+  meta: { fontSize: 12, color: cores.cinzaClaro },
 });

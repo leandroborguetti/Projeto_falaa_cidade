@@ -69,6 +69,7 @@ export default function Mapa() {
             coordenadas={coordenadas}
             ocorrencias={visiveis}
             style={styles.mapa}
+            aoAbrir={(o) => router.push({ pathname: "/ocorrencia/[id]", params: { id: o.id } })}
           />
         )}
 

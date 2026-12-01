@@ -70,6 +70,7 @@ export default function NovoReporte() {
 
       await criarReporte({
         idNotificante: usuario.uid,
+        nomeNotificante: usuario.displayName,
         titulo,
         descricao,
         tipo,

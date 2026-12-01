@@ -1,91 +1,114 @@
-import { useAuth } from "@/hooks/use-auth";
+import { SeloStatus } from "@/components/selo-status";
+import { STATUS } from "@/constants/status";
+import { useRanking } from "@/hooks/use-ranking";
 import { cores } from "@/styles";
-import { Image } from 'expo-image';
-import { Link } from "expo-router";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { tempoDesde } from "@/utils/tempo";
+import { Feather } from "@react-native-vector-icons/feather";
+import { useRouter } from "expo-router";
+import { useState } from "react";
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-
-// Por enquanto esta tela é uma cópia da tela Mapa (veja os comentários em mapa.tsx).
-// Na próxima etapa ela vai mostrar o ranking de quem mais reporta problemas.
+// Tela Ranking: todos os reportes em ordem de chegada, do MAIS ANTIGO para o
+// mais novo. Quem está esperando há mais tempo aparece primeiro.
 export default function Ranking() {
+  const router = useRouter();
+  const { reportes, carregando, recarregar } = useRanking();
+  const [atualizando, setAtualizando] = useState(false);
 
-  const { user, isLogin: estaLogado } = useAuth();
+  // Quantos ainda não foram resolvidos (resumo no topo).
+  const semSolucao = reportes.filter((r) => r.status !== "resolvido").length;
 
-  const perfil = user ? user : 'sem informação disponivel';
+  async function aoPuxar() {
+    setAtualizando(true);
+    await recarregar();
+    setAtualizando(false);
+  }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.status}>
-        {estaLogado ? (
-          <>
-            <Text style={[styles.statusTexto, { color: cores.verde }]}>
-              Você está logado
-            </Text>
-            <Text style={styles.titulo}>User: {perfil.displayName}</Text>
-            <Text style={styles.titulo}>Email: {perfil.email}</Text>
-            
-            <Image
-              style={styles.image}
-              source={{ uri: perfil.photoURL }}
-             // placeholder={{ blurhash }}
-              contentFit="cover"
-              transition={1000}
-            />
+    <SafeAreaView style={styles.container} edges={["top"]}>
+      <Text style={styles.titulo}>Ranking</Text>
+      <Text style={styles.subtitulo}>Do reporte mais antigo ao mais recente</Text>
 
-            <Text style={styles.titulo}>Aqui vai o mapa</Text>
-            <Link href="/perfil" asChild>
-              <Pressable>
-                <Text style={styles.link}>Perfil do usuário</Text>
-              </Pressable>
-            </Link>
-          </>
-        ) : (
-          <Text style={[styles.statusTexto, { color: cores.alerta }]}>
-            Você não está logado
+      {reportes.length > 0 && (
+        <View style={styles.resumo}>
+          <Feather name="clock" size={26} color={cores.verde} />
+          <Text style={styles.resumoTexto}>
+            {reportes.length} {reportes.length === 1 ? "reporte" : "reportes"} · {semSolucao} ainda sem solução
           </Text>
+        </View>
+      )}
+
+      {carregando && !atualizando && <ActivityIndicator color={cores.verde} />}
+
+      <FlatList
+        data={reportes}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={{ paddingBottom: 16 }}
+        refreshControl={<RefreshControl refreshing={atualizando} onRefresh={aoPuxar} tintColor={cores.verde} />}
+        ListEmptyComponent={
+          !carregando ? (
+            <View style={styles.vazio}>
+              <Feather name="inbox" size={36} color={cores.cinzaClaro} />
+              <Text style={styles.vazioTexto}>Ainda não há reportes.</Text>
+            </View>
+          ) : null
+        }
+        renderItem={({ item, index }) => (
+          <Pressable
+            onPress={() => router.push({ pathname: "/ocorrencia/[id]", params: { id: item.id } })}
+            style={({ pressed }) => [styles.linha, pressed && { opacity: 0.7 }]}
+          >
+            {/* posição na fila: 1º = o mais antigo */}
+            <View style={[styles.posicao, { backgroundColor: STATUS[item.status].cor + "1A" }]}>
+              <Text style={[styles.posicaoTexto, { color: STATUS[item.status].cor }]}>{index + 1}º</Text>
+            </View>
+
+            <View style={styles.textos}>
+              <Text style={styles.nome} numberOfLines={1}>{item.titulo}</Text>
+              <View style={styles.rodape}>
+                <SeloStatus status={item.status} />
+                <Text style={styles.tempo}>{tempoDesde(item.criadoEm)}</Text>
+              </View>
+            </View>
+
+            <Feather name="chevron-right" size={20} color={cores.cinzaClaro} />
+          </Pressable>
         )}
-      </View>
+      />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: cores.bgBrancoGelo,
+  container: { flex: 1, paddingHorizontal: 16, paddingTop: 8, backgroundColor: cores.bgBrancoGelo },
+  titulo: { fontSize: 22, fontWeight: "700", color: cores.preto },
+  subtitulo: { fontSize: 14, color: cores.cinzaEscuro, marginTop: 2, marginBottom: 14 },
+  resumo: {
+    flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 20,
-    paddingTop: 20,
+    gap: 12,
+    backgroundColor: cores.branco,
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 14,
   },
-  status: {
+  resumoTexto: { flex: 1, fontSize: 15, fontWeight: "600", color: cores.preto },
+  vazio: { alignItems: "center", gap: 8, marginTop: 40 },
+  vazioTexto: { color: cores.cinzaEscuro },
+  linha: {
+    flexDirection: "row",
     alignItems: "center",
-    marginBottom: 16,
+    gap: 12,
+    backgroundColor: cores.branco,
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 8,
   },
-  statusTexto: {
-    fontSize: 20,
-    fontWeight: "700",
-    textAlign: "center",
-  },
-  link: {
-    color: cores.verde,
-    fontSize: 16,
-    fontWeight: "700",
-    textAlign: "center",
-    marginTop: 12,
-  },
-  titulo: {
-    color: cores.preto,
-    fontSize: 18,
-    fontWeight: "600",
-  },
-  image: {
-   // flex: 1,
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    marginTop: 20,
-    marginBottom: 20,
-    backgroundColor: '#0553',
-  },
+  posicao: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+  posicaoTexto: { fontSize: 15, fontWeight: "800" },
+  textos: { flex: 1, gap: 6 },
+  nome: { fontSize: 16, fontWeight: "600", color: cores.preto },
+  rodape: { flexDirection: "row", alignItems: "center", gap: 10 },
+  tempo: { fontSize: 12, color: cores.cinzaClaro },
 });

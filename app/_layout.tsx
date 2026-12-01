@@ -37,7 +37,12 @@ export default function RootLayout() {
           {/* Tela com a lista de reportes do Firestore */}
           <Stack.Screen
             name="lista-de-reportes"
-            options={{ title: "Reportes", headerBackTitle: "" }}
+            options={{ title: "Ocorrências", headerBackTitle: "" }}
+          />
+          {/* Detalhe de uma ocorrência (rota dinâmica: /ocorrencia/ID) */}
+          <Stack.Screen
+            name="ocorrencia/[id]"
+            options={{ title: "Ocorrência", headerBackTitle: "" }}
           />
         </Stack>
       </ThemeProvider>
